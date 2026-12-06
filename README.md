@@ -1,0 +1,2 @@
+# PharmaScope
+Healthcare SQL Chatbot
