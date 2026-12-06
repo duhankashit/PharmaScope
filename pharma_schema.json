@@ -1,0 +1,304 @@
+
+{
+  "database": {
+    "name": "Pharma Analytics Database",
+    "engine": "PostgreSQL",
+    "database_name": "postgres",
+    "schema_name": "pharma",
+    "description": "Pharmaceutical healthcare database containing patient, physician, drug, prescription and prescription item information."
+  },
+
+  "tables": {
+
+    "patients": {
+      "full_name": "pharma.patients",
+      "description": "Stores patient demographic and enrollment information.",
+      "primary_key": "patient_id",
+      "columns": {
+        "patient_id": {
+          "type": "BIGINT",
+          "description": "Unique internal patient identifier."
+        },
+        "patient_code": {
+          "type": "VARCHAR(30)",
+          "description": "Unique business identifier for the patient."
+        },
+        "patient_name": {
+          "type": "VARCHAR(150)",
+          "description": "Full name of the patient."
+        },
+        "age_group": {
+          "type": "VARCHAR(20)",
+          "description": "Patient age category such as 18-30, 31-45, 46-60 or 60+."
+        },
+        "gender": {
+          "type": "VARCHAR(20)",
+          "description": "Patient gender."
+        },
+        "city_name": {
+          "type": "VARCHAR(100)",
+          "description": "City where the patient resides."
+        },
+        "city_code": {
+          "type": "VARCHAR(20)",
+          "description": "Patient city code."
+        },
+        "enrollment_date": {
+          "type": "DATE",
+          "description": "Date when the patient enrolled."
+        },
+        "created_at": {
+          "type": "TIMESTAMP",
+          "description": "Record creation timestamp."
+        }
+      }
+    },
+
+    "physicians": {
+      "full_name": "pharma.physicians",
+      "description": "Stores physician information, medical specialty and hospital details.",
+      "primary_key": "physician_id",
+      "columns": {
+        "physician_id": {
+          "type": "BIGINT",
+          "description": "Unique internal physician identifier."
+        },
+        "physician_code": {
+          "type": "VARCHAR(30)",
+          "description": "Unique business identifier for the physician."
+        },
+        "physician_name": {
+          "type": "VARCHAR(150)",
+          "description": "Full name of the physician."
+        },
+        "specialty": {
+          "type": "VARCHAR(100)",
+          "description": "Medical specialization such as Oncology or Cardiology."
+        },
+        "hospital": {
+          "type": "VARCHAR(150)",
+          "description": "Hospital associated with the physician."
+        },
+        "city_name": {
+          "type": "VARCHAR(100)",
+          "description": "City where the physician practices."
+        },
+        "city_code": {
+          "type": "VARCHAR(20)",
+          "description": "Physician city code."
+        },
+        "created_at": {
+          "type": "TIMESTAMP",
+          "description": "Record creation timestamp."
+        }
+      }
+    },
+
+    "drugs": {
+      "full_name": "pharma.drugs",
+      "description": "Stores pharmaceutical product, pricing and therapeutic area information.",
+      "primary_key": "drug_id",
+      "columns": {
+        "drug_id": {
+          "type": "BIGINT",
+          "description": "Unique internal drug identifier."
+        },
+        "drug_code": {
+          "type": "VARCHAR(30)",
+          "description": "Unique business identifier for the drug."
+        },
+        "drug_name": {
+          "type": "VARCHAR(150)",
+          "description": "Commercial drug name."
+        },
+        "generic_name": {
+          "type": "VARCHAR(150)",
+          "description": "Generic name of the drug."
+        },
+        "manufacturer": {
+          "type": "VARCHAR(150)",
+          "description": "Drug manufacturing company."
+        },
+        "therapeutic_area": {
+          "type": "VARCHAR(100)",
+          "description": "Medical treatment category such as Oncology, Cardiology or Diabetes."
+        },
+        "dosage_form": {
+          "type": "VARCHAR(50)",
+          "description": "Drug formulation such as Tablet, Capsule, Injection or Syrup."
+        },
+        "strength": {
+          "type": "VARCHAR(50)",
+          "description": "Drug strength such as 10mg, 20mg or 100mg."
+        },
+        "list_price": {
+          "type": "NUMERIC(12,2)",
+          "description": "Listed price per drug unit."
+        },
+        "is_active": {
+          "type": "BOOLEAN",
+          "description": "Indicates whether the drug is currently active."
+        },
+        "created_at": {
+          "type": "TIMESTAMP",
+          "description": "Record creation timestamp."
+        }
+      }
+    },
+
+    "prescriptions": {
+      "full_name": "pharma.prescriptions",
+      "description": "Stores prescriptions issued to patients by physicians.",
+      "primary_key": "prescription_id",
+      "columns": {
+        "prescription_id": {
+          "type": "BIGINT",
+          "description": "Unique internal prescription identifier."
+        },
+        "prescription_code": {
+          "type": "VARCHAR(40)",
+          "description": "Unique prescription business identifier."
+        },
+        "patient_id": {
+          "type": "BIGINT",
+          "description": "Patient receiving the prescription. Foreign key to patients.patient_id."
+        },
+        "physician_id": {
+          "type": "BIGINT",
+          "description": "Physician issuing the prescription. Foreign key to physicians.physician_id."
+        },
+        "prescribed_date": {
+          "type": "DATE",
+          "description": "Date the prescription was issued."
+        },
+        "diagnosis_code": {
+          "type": "VARCHAR(30)",
+          "description": "Diagnosis classification code associated with the prescription."
+        },
+        "status": {
+          "type": "VARCHAR(30)",
+          "description": "Prescription status: Active, Completed, Cancelled or On Hold."
+        },
+        "created_at": {
+          "type": "TIMESTAMP",
+          "description": "Record creation timestamp."
+        }
+      }
+    },
+
+    "prescription_items": {
+      "full_name": "pharma.prescription_items",
+      "description": "Stores individual drugs and quantities associated with each prescription.",
+      "primary_key": "item_id",
+      "columns": {
+        "item_id": {
+          "type": "BIGINT",
+          "description": "Unique prescription item identifier."
+        },
+        "prescription_id": {
+          "type": "BIGINT",
+          "description": "Prescription reference. Foreign key to prescriptions.prescription_id."
+        },
+        "drug_id": {
+          "type": "BIGINT",
+          "description": "Drug reference. Foreign key to drugs.drug_id."
+        },
+        "quantity": {
+          "type": "INTEGER",
+          "description": "Number of drug units prescribed."
+        },
+        "days_supply": {
+          "type": "INTEGER",
+          "description": "Number of days the prescribed quantity should last."
+        },
+        "refills_allowed": {
+          "type": "INTEGER",
+          "description": "Number of refills allowed for the drug."
+        },
+        "created_at": {
+          "type": "TIMESTAMP",
+          "description": "Record creation timestamp."
+        }
+      }
+    }
+  },
+
+  "relationships": [
+    {
+      "from_table": "pharma.prescriptions",
+      "from_column": "patient_id",
+      "to_table": "pharma.patients",
+      "to_column": "patient_id",
+      "relationship": "MANY_TO_ONE",
+      "description": "Each prescription belongs to one patient. A patient can have multiple prescriptions."
+    },
+    {
+      "from_table": "pharma.prescriptions",
+      "from_column": "physician_id",
+      "to_table": "pharma.physicians",
+      "to_column": "physician_id",
+      "relationship": "MANY_TO_ONE",
+      "description": "Each prescription is issued by one physician. A physician can issue multiple prescriptions."
+    },
+    {
+      "from_table": "pharma.prescription_items",
+      "from_column": "prescription_id",
+      "to_table": "pharma.prescriptions",
+      "to_column": "prescription_id",
+      "relationship": "MANY_TO_ONE",
+      "description": "A prescription can contain multiple prescription items."
+    },
+    {
+      "from_table": "pharma.prescription_items",
+      "from_column": "drug_id",
+      "to_table": "pharma.drugs",
+      "to_column": "drug_id",
+      "relationship": "MANY_TO_ONE",
+      "description": "Each prescription item references one drug. A drug can appear in multiple prescription items."
+    }
+  ],
+
+  "business_rules": [
+    "Use BIGINT primary key columns for all table joins.",
+    "Never join tables using patient_code, physician_code, drug_code or prescription_code.",
+    "Use prescriptions.patient_id to join patients.",
+    "Use prescriptions.physician_id to join physicians.",
+    "Use prescription_items.prescription_id to join prescriptions.",
+    "Use prescription_items.drug_id to join drugs.",
+    "A prescription can contain multiple drugs.",
+    "Use SUM(quantity) to calculate total prescribed drug units.",
+    "Use COUNT(DISTINCT patient_id) to calculate unique patients.",
+    "Use COUNT(DISTINCT prescription_id) to calculate unique prescriptions.",
+    "Use AVG(list_price) to calculate average listed drug price.",
+    "Use PostgreSQL-compatible SQL syntax."
+  ],
+
+  "sql_generation_rules": {
+    "dialect": "PostgreSQL",
+    "default_schema": "pharma",
+    "read_only": true,
+    "allowed_operations": [
+      "SELECT",
+      "WITH",
+      "EXPLAIN"
+    ],
+    "forbidden_operations": [
+      "INSERT",
+      "UPDATE",
+      "DELETE",
+      "DROP",
+      "TRUNCATE",
+      "ALTER",
+      "CREATE",
+      "GRANT",
+      "REVOKE"
+    ],
+    "default_limit": 100,
+    "require_limit_for_detail_queries": true,
+    "use_explicit_joins": true,
+    "avoid_select_star": true,
+    "never_guess_columns": true,
+    "never_guess_table_relationships": true,
+    "use_parameterized_queries": true
+  }
+}
