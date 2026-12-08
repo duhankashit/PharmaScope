@@ -30,6 +30,14 @@ class ValidateAndLimitQueryTests(unittest.TestCase):
                 max_rows=25,
             )
 
+    def test_rejects_unterminated_string_without_parser_exception(self) -> None:
+        with self.assertRaisesRegex(UnsafeQueryError, "generated SQL is invalid"):
+            validate_and_limit_query(
+                "SELECT patient_id FROM pharma.patients "
+                "WHERE patient_id = 'unterminated",
+                max_rows=25,
+            )
+
     def test_rejects_tables_outside_schema_allowlist(self) -> None:
         with self.assertRaises(UnsafeQueryError):
             validate_and_limit_query(

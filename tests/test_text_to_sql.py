@@ -26,6 +26,7 @@ class TextToSQLAgentTests(unittest.TestCase):
             Settings(
                 aws_region="test-region",
                 model_id="test-model",
+                sql_model_id="sql-test-model",
                 db_host="localhost",
                 db_port=5432,
                 db_name="postgres",
@@ -38,6 +39,7 @@ class TextToSQLAgentTests(unittest.TestCase):
         sql = agent.generate_sql("List drug names")
 
         self.assertEqual(sql, "SELECT drug_name FROM pharma.drugs")
+        self.assertEqual(client.request["modelId"], "sql-test-model")
         system_prompt = client.request["system"][0]["text"]
         self.assertIn("pharma.prescriptions", system_prompt)
         self.assertIn("drugs", system_prompt)

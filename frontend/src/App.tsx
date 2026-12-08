@@ -1,19 +1,30 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
-  Activity,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
+import {
   ArrowRight,
+  ArrowUp,
   CheckCircle2,
   ChevronDown,
   Database,
+  Clock3,
   HeartPulse,
+  KeyRound,
   LoaderCircle,
+  LogOut,
+  Mail,
   MessageSquareText,
-  Pill,
+  Plus,
   ShieldCheck,
   Sparkles,
   Table2,
   Terminal,
   TriangleAlert,
+  UserRound,
 } from 'lucide-react'
 import './App.css'
 
@@ -26,12 +37,52 @@ type QueryResponse = {
   row_count?: number
   sql?: string
   insight?: string
+  evaluation?: EvaluationScores | null
+  evaluation_error?: string
+  conversation_id: string
+  history_entry: ConversationEntry
+}
+
+type EvaluationScores = {
+  sql_satisfaction: number
+  answer_satisfaction: number
 }
 
 type BackendStatus = 'checking' | 'online' | 'offline'
 
+type User = {
+  userid: string
+  name: string
+  email: string
+}
+
+type ConversationEntry = {
+  user_message: string
+  ai_message: string
+  sql: string | null
+  table_response: {
+    columns?: string[]
+    rows?: Record<string, unknown>[]
+    row_count?: number
+    blocked?: boolean
+    message?: string
+  }
+  date: string
+  time: string
+  evaluation?: EvaluationScores
+  evaluation_error?: string
+}
+
+type ConversationSummary = {
+  conversationid: string
+  title: string
+  created_at: string | null
+  updated_at: string | null
+  turn_count: number
+}
+
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
+  import.meta.env.VITE_API_BASE_URL ?? '/api'
 ).replace(/\/+$/, '')
 
 const suggestions = [
@@ -70,12 +121,207 @@ function formatColumn(column: string): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
+function DataTable({
+  columns,
+  rows,
+}: {
+  columns: string[]
+  rows: Record<string, unknown>[]
+}) {
+  if (columns.length === 0) {
+    return (
+      <div className="history-empty-table">
+        <Database size={16} />
+        No table results for this turn.
+      </div>
+    )
+  }
+
+  return (
+    <div className="table-scroll history-table-scroll">
+      <table>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column}>{formatColumn(column)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length ? (
+            rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                {columns.map((column) => (
+                  <td key={column}>{formatCell(row[column])}</td>
+                ))}
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td className="empty-table-cell" colSpan={columns.length}>
+                No matching records were found.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function EvaluationScoresPanel({
+  scores,
+}: {
+  scores: EvaluationScores
+}) {
+  return (
+    <div className="evaluation-scores" aria-label="Answer evaluation scores">
+      <div className="evaluation-score">
+        <div>
+          <span>SQL satisfaction</span>
+          <strong>{scores.sql_satisfaction}%</strong>
+        </div>
+        <progress
+          max={100}
+          value={scores.sql_satisfaction}
+          aria-label={`SQL satisfaction ${scores.sql_satisfaction} out of 100`}
+        />
+      </div>
+      <div className="evaluation-score">
+        <div>
+          <span>Answer satisfaction</span>
+          <strong>{scores.answer_satisfaction}%</strong>
+        </div>
+        <progress
+          max={100}
+          value={scores.answer_satisfaction}
+          aria-label={`Answer satisfaction ${scores.answer_satisfaction} out of 100`}
+        />
+      </div>
+    </div>
+  )
+}
+
+function LoginPage({
+  onLogin,
+}: {
+  onLogin: (user: User) => void
+}) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (loading) return
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      if (!response.ok) throw new Error(await getApiError(response))
+      const body = (await response.json()) as { user: User }
+      onLogin(body.user)
+    } catch (reason: unknown) {
+      setError(
+        reason instanceof Error ? reason.message : 'Unable to sign in.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-brand">
+          <span className="login-brand-mark">
+            <HeartPulse size={23} />
+          </span>
+          <span>PharmaScope</span>
+        </div>
+        <div className="login-heading">
+          <span className="login-kicker">HEALTHCARE INTELLIGENCE</span>
+          <h1>Welcome back</h1>
+          <p>Sign in to explore your pharma data and saved conversations.</p>
+        </div>
+        <form className="login-form" onSubmit={handleLogin}>
+          <label htmlFor="login-email">Email address</label>
+          <span className="login-input-wrap">
+            <Mail size={17} />
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="username"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              disabled={loading}
+            />
+          </span>
+          <label htmlFor="login-password">Password</label>
+          <span className="login-input-wrap">
+            <KeyRound size={17} />
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              disabled={loading}
+            />
+          </span>
+          {error && (
+            <p className="login-error" role="alert">
+              <TriangleAlert size={15} />
+              {error}
+            </p>
+          )}
+          <button className="login-submit" type="submit" disabled={loading}>
+            {loading ? (
+              <>
+                <LoaderCircle className="spin" size={17} />
+                Signing in
+              </>
+            ) : (
+              <>
+                Sign in
+                <ArrowRight size={17} />
+              </>
+            )}
+          </button>
+        </form>
+        <div className="login-security">
+          <ShieldCheck size={16} />
+          Secure, read-only access to healthcare insights
+        </div>
+      </section>
+    </main>
+  )
+}
+
 function App() {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState<QueryResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [backendStatus, setBackendStatus] = useState<BackendStatus>('checking')
+  const [user, setUser] = useState<User | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [conversations, setConversations] = useState<ConversationSummary[]>([])
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const [conversationEntries, setConversationEntries] = useState<ConversationEntry[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const chatScrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -90,8 +336,67 @@ function App() {
         setBackendStatus('offline')
       })
 
+    fetch(`${API_BASE_URL}/auth/me`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (response.status === 401) return null
+        if (!response.ok) throw new Error(await getApiError(response))
+        return (await response.json()) as { user: User }
+      })
+      .then((body) => {
+        if (body) {
+          setHistoryLoading(true)
+          setUser(body.user)
+        }
+      })
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name === 'AbortError') return
+        setAuthError(
+          reason instanceof Error ? reason.message : 'Could not verify session.',
+        )
+      })
+      .finally(() => setAuthLoading(false))
+
     return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    if (!user) return
+    const controller = new AbortController()
+    fetch(`${API_BASE_URL}/conversations`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await getApiError(response))
+        return (await response.json()) as {
+          conversations: ConversationSummary[]
+        }
+      })
+      .then((body) => setConversations(body.conversations))
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name === 'AbortError') return
+        setError(
+          reason instanceof Error
+            ? `Could not load conversation history: ${reason.message}`
+            : 'Could not load conversation history.',
+        )
+      })
+      .finally(() => setHistoryLoading(false))
+    return () => controller.abort()
+  }, [user])
+
+  useEffect(() => {
+    const chatScroll = chatScrollRef.current
+    if (chatScroll) {
+      chatScroll.scrollTo({
+        top: chatScroll.scrollHeight,
+        behavior: 'smooth',
+      })
+    }
+  }, [conversationEntries, loading, error])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -105,11 +410,46 @@ function App() {
     try {
       const response = await fetch(`${API_BASE_URL}/query`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: submittedQuestion }),
+        body: JSON.stringify({
+          question: submittedQuestion,
+          conversation_id: activeConversationId,
+        }),
       })
       if (!response.ok) throw new Error(await getApiError(response))
-      setResult((await response.json()) as QueryResponse)
+      const body = (await response.json()) as QueryResponse
+      setResult(body)
+      setQuestion('')
+      setActiveConversationId(body.conversation_id)
+      setConversationEntries((entries) => [...entries, body.history_entry])
+      setConversations((items) => {
+        const existing = items.find(
+          (item) => item.conversationid === body.conversation_id,
+        )
+        if (existing) {
+          return [
+            {
+              ...existing,
+              updated_at: `${body.history_entry.date}T${body.history_entry.time}`,
+              turn_count: existing.turn_count + 1,
+            },
+            ...items.filter(
+              (item) => item.conversationid !== body.conversation_id,
+            ),
+          ]
+        }
+        return [
+          {
+            conversationid: body.conversation_id,
+            title: submittedQuestion.slice(0, 80),
+            created_at: `${body.history_entry.date}T${body.history_entry.time.replace(' UTC', '')}Z`,
+            updated_at: `${body.history_entry.date}T${body.history_entry.time.replace(' UTC', '')}Z`,
+            turn_count: 1,
+          },
+          ...items,
+        ]
+      })
     } catch (reason: unknown) {
       setError(
         reason instanceof Error
@@ -118,6 +458,65 @@ function App() {
       )
     } finally {
       setLoading(false)
+    }
+  }
+
+  function handleLoginSuccess(authenticatedUser: User) {
+    setAuthError(null)
+    setHistoryLoading(true)
+    setUser(authenticatedUser)
+  }
+
+  function startNewChat() {
+    setActiveConversationId(null)
+    setConversationEntries([])
+    setQuestion('')
+    setResult(null)
+    setError(null)
+  }
+
+  async function openConversation(conversationId: string) {
+    setHistoryLoading(true)
+    setError(null)
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/conversations/${encodeURIComponent(conversationId)}`,
+        { credentials: 'include' },
+      )
+      if (!response.ok) throw new Error(await getApiError(response))
+      const body = (await response.json()) as {
+        conversation: {
+          conversationid: string
+          messages: ConversationEntry[]
+        }
+      }
+      setActiveConversationId(body.conversation.conversationid)
+      setConversationEntries(body.conversation.messages ?? [])
+      setQuestion('')
+      setResult(null)
+    } catch (reason: unknown) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : 'Could not open this conversation.',
+      )
+    } finally {
+      setHistoryLoading(false)
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } catch {
+      setAuthError('Could not contact the server to sign out.')
+    } finally {
+      setUser(null)
+      setConversations([])
+      startNewChat()
     }
   }
 
@@ -134,8 +533,107 @@ function App() {
     offline: 'API unavailable',
   }[backendStatus]
 
+  if (authLoading) {
+    return (
+      <main className="auth-loading">
+        <LoaderCircle className="spin" size={22} />
+        <span>Checking your session…</span>
+      </main>
+    )
+  }
+
+  if (!user) {
+    return (
+      <>
+        <LoginPage onLogin={handleLoginSuccess} />
+        {authError && <p className="auth-status-error">{authError}</p>}
+      </>
+    )
+  }
+
   return (
     <div className="app-shell">
+      <aside className="history-sidebar">
+        <a className="sidebar-brand" href="#workspace" aria-label="PharmaScope home">
+          <span className="sidebar-brand-mark">
+            <HeartPulse size={21} />
+          </span>
+          <span>
+            <strong>PharmaScope</strong>
+            <small>Healthcare intelligence</small>
+          </span>
+        </a>
+        <button
+          className="new-chat-button"
+          type="button"
+          onClick={startNewChat}
+          disabled={loading || historyLoading}
+          aria-label="Start a new chat"
+        >
+          <Plus size={17} />
+          <span>New chat</span>
+          <span className="new-chat-shortcut">+</span>
+        </button>
+        <div className="history-heading">
+          <span>CONVERSATION HISTORY</span>
+          <MessageSquareText size={14} />
+        </div>
+        <div className="history-list">
+          {historyLoading && conversations.length === 0 ? (
+            <div className="history-loading">
+              <LoaderCircle className="spin" size={15} />
+              Loading history
+            </div>
+          ) : conversations.length === 0 ? (
+            <div className="history-empty">
+              <MessageSquareText size={18} />
+              <span>Your conversations will appear here.</span>
+            </div>
+          ) : (
+            conversations.map((conversation) => (
+              <button
+                className={`history-item ${
+                  activeConversationId === conversation.conversationid
+                    ? 'history-item-active'
+                    : ''
+                }`}
+                key={conversation.conversationid}
+                type="button"
+                onClick={() => openConversation(conversation.conversationid)}
+                disabled={historyLoading || loading}
+              >
+                <MessageSquareText size={15} />
+                <span className="history-item-copy">
+                  <strong>{conversation.title}</strong>
+                  <small>
+                    <Clock3 size={11} />
+                    {conversation.turn_count}{' '}
+                    {conversation.turn_count === 1 ? 'query' : 'queries'}
+                  </small>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+        <div className="sidebar-account">
+          <span className="account-avatar">
+            <UserRound size={16} />
+          </span>
+          <span className="account-copy">
+            <strong>{user.name}</strong>
+            <small>{user.email}</small>
+          </span>
+          <button
+            className="logout-button"
+            type="button"
+            onClick={handleLogout}
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      </aside>
       <main className="main-content" id="workspace">
         <header className="topbar">
           <div className="topbar-branding">
@@ -146,7 +644,14 @@ function App() {
               <span>PharmaScope</span>
             </a>
             <span className="topbar-divider" />
-            <strong className="topbar-section">Query studio</strong>
+            <strong className="topbar-section">
+              {activeConversationId
+                ? conversations.find(
+                    (conversation) =>
+                      conversation.conversationid === activeConversationId,
+                  )?.title ?? 'Conversation'
+                : 'New chat'}
+            </strong>
           </div>
           <div
             className={`connection-status connection-${backendStatus}`}
@@ -163,93 +668,98 @@ function App() {
           </div>
         </header>
 
-        <div className="page-content">
-          <section className="intro">
-            <div className="eyebrow">
-              <span className="eyebrow-pulse" />
-              PHARMA &amp; HEALTHCARE INTELLIGENCE
-            </div>
-            <h1>
-              Your data,
-              <br />
-              <span>made insightful.</span>
-            </h1>
-            <p>
-              Ask questions in plain language. Get trustworthy answers from
-              your pharma database.
-            </p>
-          </section>
-
-          <section className="query-card" aria-labelledby="query-title">
-            <div className="query-card-heading">
-              <span className="step-number">01</span>
-              <div>
-                <h2 id="query-title">Ask your data</h2>
-                <p>What would you like to understand?</p>
-              </div>
-              <span className="ai-badge">
-                <Sparkles size={14} />
-                AI-powered
-              </span>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <label className="visually-hidden" htmlFor="question">
-                Ask a pharma or healthcare database question
-              </label>
-              <textarea
-                id="question"
-                name="question"
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={handleQuestionKeyDown}
-                placeholder="e.g. Which therapeutic area has the most active drugs?"
-                maxLength={2000}
-                rows={3}
-                disabled={loading}
-              />
-              <div className="query-form-footer">
-                <span className="keyboard-hint">
-                  <kbd>Enter</kbd> to run
-                  <span className="multiline-hint">
-                    <span>·</span> <kbd>Shift + Enter</kbd> for a new line
-                  </span>
+        <div
+          className={`chat-workspace ${
+            conversationEntries.length > 0 ? 'chat-workspace-active' : ''
+          }`}
+        >
+          <div className="chat-scroll" ref={chatScrollRef}>
+            {conversationEntries.length === 0 && (
+              <section className="welcome-screen">
+                <span className="welcome-mark">
+                  <HeartPulse size={25} />
                 </span>
-                <button
-                  className="submit-button"
-                  type="submit"
-                  disabled={loading || question.trim().length < 3}
-                >
-                  {loading ? (
-                    <>
-                      <LoaderCircle className="spin" size={17} />
-                      Working
-                    </>
-                  ) : (
-                    <>
-                      Get insights
-                      <ArrowRight size={17} />
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
+                <h1>What can I help you explore?</h1>
+                <p>
+                  Ask a question about your pharma and healthcare data.
+                </p>
+                <div className="prompt-grid">
+                  {suggestions.map((suggestion) => (
+                    <button
+                      className="prompt-card"
+                      key={suggestion}
+                      type="button"
+                      onClick={() => setQuestion(suggestion)}
+                      disabled={loading}
+                    >
+                      <span>{suggestion}</span>
+                      <ArrowRight size={16} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
-            <div className="suggestions">
-              <span className="suggestion-label">TRY ASKING</span>
-              {suggestions.map((suggestion) => (
-                <button
-                  className="suggestion-chip"
-                  key={suggestion}
-                  type="button"
-                  onClick={() => setQuestion(suggestion)}
-                  disabled={loading}
-                >
-                  {suggestion}
-                </button>
+            {conversationEntries.length > 0 && (
+              <section className="conversation-thread" aria-label="Conversation">
+              {conversationEntries.map((entry, index) => (
+                <article className="thread-turn" key={`${entry.date}-${entry.time}-${index}`}>
+                  <div className="thread-user">
+                    <span className="thread-user-avatar">
+                      <UserRound size={14} />
+                    </span>
+                    <div className="thread-user-content">
+                      <strong>{user.name}</strong>
+                      <p>{entry.user_message}</p>
+                    </div>
+                    <time>
+                      {entry.date} · {entry.time}
+                    </time>
+                  </div>
+                  <div className="thread-assistant">
+                    <span className="thread-ai-avatar">
+                      <Sparkles size={15} />
+                    </span>
+                    <div className="thread-assistant-content">
+                      <strong>PharmaScope</strong>
+                      <p>{entry.ai_message}</p>
+                      {entry.evaluation ? (
+                        <EvaluationScoresPanel scores={entry.evaluation} />
+                      ) : !entry.table_response.blocked ? (
+                        <p className="evaluation-unavailable" role="status">
+                          {entry.evaluation_error ??
+                            'Evaluation is unavailable for this saved answer.'}
+                        </p>
+                      ) : null}
+                      {!entry.table_response.blocked && (
+                        <details className="thread-details">
+                          <summary>
+                            <Table2 size={14} />
+                            Results ({entry.table_response.row_count ?? 0} rows)
+                            <ChevronDown size={14} />
+                          </summary>
+                          <DataTable
+                            columns={entry.table_response.columns ?? []}
+                            rows={entry.table_response.rows ?? []}
+                          />
+                        </details>
+                      )}
+                      {entry.sql && (
+                        <details className="thread-details thread-sql">
+                          <summary>
+                            <Terminal size={14} />
+                            SQL query
+                            <ChevronDown size={14} />
+                          </summary>
+                          <pre>{entry.sql}</pre>
+                        </details>
+                      )}
+                    </div>
+                  </div>
+                </article>
               ))}
-            </div>
-          </section>
+              </section>
+            )}
 
           {error && (
             <section className="feedback-card error-card" role="alert">
@@ -278,7 +788,7 @@ function App() {
             </section>
           )}
 
-          {result?.blocked && (
+          {result?.blocked && conversationEntries.length === 0 && (
             <section className="feedback-card blocked-card" role="status">
               <span className="feedback-icon blocked-icon">
                 <ShieldCheck size={21} />
@@ -291,7 +801,7 @@ function App() {
             </section>
           )}
 
-          {result && !result.blocked && (
+          {result && !result.blocked && conversationEntries.length === 0 && (
             <section className="result-card" aria-labelledby="result-title">
               <div className="result-heading">
                 <div>
@@ -383,58 +893,51 @@ function App() {
             </section>
           )}
 
-          {!result && !error && !loading && (
-            <section className="how-it-works" id="how-it-works">
-              <div className="how-heading">
-                <div>
-                  <span className="result-kicker">A CLEARER WAY TO EXPLORE</span>
-                  <h2>From question to insight</h2>
-                </div>
-                <span className="how-heading-icon">
-                  <Activity size={19} />
-                </span>
-              </div>
-              <div className="workflow-steps">
-                <div className="workflow-step">
-                  <span className="workflow-icon">
-                    <MessageSquareText size={18} />
-                  </span>
-                  <div>
-                    <strong>Ask naturally</strong>
-                    <p>Use your own words, no SQL required.</p>
-                  </div>
-                  <span className="workflow-index">01</span>
-                </div>
-                <div className="workflow-connector" />
-                <div className="workflow-step">
-                  <span className="workflow-icon workflow-icon-purple">
-                    <Pill size={18} />
-                  </span>
-                  <div>
-                    <strong>Explore pharma data</strong>
-                    <p>Get a safe, read-only database result.</p>
-                  </div>
-                  <span className="workflow-index">02</span>
-                </div>
-                <div className="workflow-connector" />
-                <div className="workflow-step">
-                  <span className="workflow-icon workflow-icon-blue">
-                    <Sparkles size={18} />
-                  </span>
-                  <div>
-                    <strong>Understand the result</strong>
-                    <p>See a clear summary alongside the table.</p>
-                  </div>
-                  <span className="workflow-index">03</span>
-                </div>
-              </div>
-            </section>
-          )}
+          </div>
 
-          <footer className="page-footer">
-            <span>PharmaScope</span>
-            <span>Insights grounded in your database</span>
-          </footer>
+          <div className="composer-dock">
+            <section className="query-card" aria-label="Ask PharmaScope">
+              <form onSubmit={handleSubmit}>
+                <label className="visually-hidden" htmlFor="question">
+                  Ask a pharma or healthcare database question
+                </label>
+                <textarea
+                  id="question"
+                  name="question"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  onKeyDown={handleQuestionKeyDown}
+                  placeholder="Message PharmaScope"
+                  maxLength={2000}
+                  rows={2}
+                  disabled={loading}
+                />
+                <div className="query-form-footer">
+                  <span className="keyboard-hint">
+                    <kbd>Enter</kbd> to send
+                    <span className="multiline-hint">
+                      <span>·</span> <kbd>Shift + Enter</kbd> for a new line
+                    </span>
+                  </span>
+                  <button
+                    className="submit-button"
+                    type="submit"
+                    aria-label="Send message"
+                    disabled={loading || question.trim().length < 3}
+                  >
+                    {loading ? (
+                      <LoaderCircle className="spin" size={18} />
+                    ) : (
+                      <ArrowUp size={19} />
+                    )}
+                  </button>
+                </div>
+              </form>
+            </section>
+            <p className="chat-disclaimer">
+              PharmaScope can make mistakes. Verify important results against your database.
+            </p>
+          </div>
         </div>
       </main>
     </div>

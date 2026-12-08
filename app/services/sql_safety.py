@@ -1,6 +1,6 @@
 import sqlglot
 from sqlglot import exp
-from sqlglot.errors import ParseError
+from sqlglot.errors import ParseError, TokenError
 
 ALLOWED_TABLES = {
     "patients",
@@ -45,8 +45,10 @@ class UnsafeQueryError(ValueError):
 def validate_and_limit_query(sql: str, max_rows: int) -> str:
     try:
         statements = sqlglot.parse(sql, read="postgres")
-    except ParseError as exc:
-        raise UnsafeQueryError("The generated SQL could not be parsed") from exc
+    except (ParseError, TokenError) as exc:
+        raise UnsafeQueryError(
+            "The generated SQL is invalid. Please try rephrasing your question."
+        ) from exc
 
     if len(statements) != 1 or not isinstance(statements[0], exp.Select):
         raise UnsafeQueryError("Only one read-only SELECT query is allowed")

@@ -43,8 +43,8 @@ class TextToSQLAgent:
                     region_name=self.settings.aws_region,
                 )
             response = self._client.converse(
-                modelId=self.settings.model_id,
-                    system=[{"text": self._system_prompt}],
+                modelId=self.settings.sql_model_id or self.settings.model_id,
+                system=[{"text": self._system_prompt}],
                 messages=[{"role": "user", "content": [{"text": question}]}],
                 inferenceConfig={"temperature": 0, "maxTokens": 800},
             )
