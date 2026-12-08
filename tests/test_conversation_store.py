@@ -51,6 +51,14 @@ class ConversationStoreTests(unittest.TestCase):
                 "sql_satisfaction": 92,
                 "answer_satisfaction": 87,
             },
+            "chart_data": {
+                "category_column": "therapeutic_area",
+                "value_column": "drug_count",
+                "labels": ["Neurology", "Cardiology"],
+                "values": [27, 25],
+                "total_categories": 2,
+                "truncated": False,
+            },
         }
 
         conversation_id, entry = store.append_turn(
@@ -72,6 +80,10 @@ class ConversationStoreTests(unittest.TestCase):
         self.assertEqual(saved["ai_message"], "Three active drugs were found.")
         self.assertEqual(saved["sql"], response["sql"])
         self.assertEqual(saved["table_response"]["rows"], response["rows"])
+        self.assertEqual(
+            saved["table_response"]["chart_data"],
+            response["chart_data"],
+        )
         self.assertEqual(saved["evaluation"], response["evaluation"])
         self.assertRegex(saved["date"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertIn("UTC", saved["time"])

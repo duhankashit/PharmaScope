@@ -83,13 +83,22 @@ class GuardrailsTests(unittest.TestCase):
         guardrails = Mock()
         guardrails.is_in_scope.return_value = True
         text_to_sql = Mock()
-        text_to_sql.generate_sql.return_value = "SELECT drug_name FROM pharma.drugs"
+        text_to_sql.generate_sql.return_value = (
+            "SELECT therapeutic_area, COUNT(*) AS drug_count "
+            "FROM pharma.drugs GROUP BY therapeutic_area"
+        )
         database = Mock()
         database.run_read_query.return_value = {
-            "columns": ["drug_name"],
-            "rows": [{"drug_name": "Example"}],
-            "row_count": 1,
-            "sql": "SELECT drug_name FROM pharma.drugs LIMIT 100",
+            "columns": ["therapeutic_area", "drug_count"],
+            "rows": [
+                {"therapeutic_area": "Neurology", "drug_count": 27},
+                {"therapeutic_area": "Cardiology", "drug_count": 25},
+            ],
+            "row_count": 2,
+            "sql": (
+                "SELECT therapeutic_area, COUNT(*) AS drug_count "
+                "FROM pharma.drugs GROUP BY therapeutic_area LIMIT 100"
+            ),
         }
         insight = Mock()
         insight.summarize.return_value = "One drug was returned."
@@ -106,26 +115,37 @@ class GuardrailsTests(unittest.TestCase):
             evaluation,
         )
 
-        response = orchestrator.answer("List drug names")
+        response = orchestrator.answer("Show drug counts by therapeutic area")
 
         self.assertFalse(response["blocked"])
-        self.assertEqual(response["row_count"], 1)
+        self.assertEqual(response["row_count"], 2)
         self.assertEqual(response["insight"], "One drug was returned.")
+        self.assertEqual(
+            response["chart_data"]["labels"],
+            ["Neurology", "Cardiology"],
+        )
+        self.assertEqual(response["chart_data"]["values"], [27, 25])
         self.assertEqual(
             response["evaluation"],
             {"sql_satisfaction": 92, "answer_satisfaction": 87},
         )
-        text_to_sql.generate_sql.assert_called_once_with("List drug names")
+        text_to_sql.generate_sql.assert_called_once_with(
+            "Show drug counts by therapeutic area"
+        )
         database.run_read_query.assert_called_once_with(
-            "SELECT drug_name FROM pharma.drugs"
+            "SELECT therapeutic_area, COUNT(*) AS drug_count "
+            "FROM pharma.drugs GROUP BY therapeutic_area"
         )
         insight.summarize.assert_called_once_with(
-            "List drug names",
+            "Show drug counts by therapeutic area",
             database.run_read_query.return_value,
         )
         evaluation.evaluate.assert_called_once_with(
-            question="List drug names",
-            sql="SELECT drug_name FROM pharma.drugs LIMIT 100",
+            question="Show drug counts by therapeutic area",
+            sql=(
+                "SELECT therapeutic_area, COUNT(*) AS drug_count "
+                "FROM pharma.drugs GROUP BY therapeutic_area LIMIT 100"
+            ),
             result=database.run_read_query.return_value,
             answer="One drug was returned.",
         )

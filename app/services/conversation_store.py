@@ -72,6 +72,10 @@ class ConversationStore:
             "rows": response.get("rows", []),
             "row_count": response.get("row_count", 0),
         })
+        if response.get("chart_data") is not None:
+            table_response["chart_data"] = _dynamodb_compatible(
+                response["chart_data"]
+            )
         if response.get("blocked"):
             table_response["blocked"] = True
             table_response["message"] = response.get("message", "")
