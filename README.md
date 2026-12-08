@@ -2,6 +2,10 @@
 
 ![PharmaScope chat sample with a pie chart, satisfaction scores, and SQL](./docs/images/sample-chat-response.png)
 
+## Architecture
+
+![PharmaScope AWS architecture: frontend and backend ECS services with Bedrock, RDS, and DynamoDB](./docs/images/pharmascope-aws-architecture.svg)
+
 FastAPI backend for turning a question about the `pharma` PostgreSQL schema into
 a read-only query and returning the result as columns and rows. The orchestrator
 calls the text-to-SQL agent, validates and caps its query, then asks PostgreSQL

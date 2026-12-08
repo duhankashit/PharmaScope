@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="700" viewBox="0 0 1240 700" role="img" aria-labelledby="title description">
+  <title id="title">PharmaScope AWS architecture</title>
+  <desc id="description">User browser connects to the React and Vite frontend ECS service and FastAPI backend ECS service. The backend connects to Amazon Bedrock, Amazon RDS for PostgreSQL, and Amazon DynamoDB.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#48596b"/>
+    </marker>
+    <marker id="arrow-model" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#9452a8"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #263545; }
+      .small { font-size: 13px; fill: #526170; }
+      .tiny { font-size: 11px; fill: #526170; }
+      .service-title { font-size: 15px; font-weight: 700; }
+      .boundary-title { font-size: 14px; font-weight: 700; letter-spacing: .3px; }
+    </style>
+  </defs>
+
+  <rect x="14" y="18" width="1212" height="664" rx="8" fill="#fff" stroke="#667481" stroke-width="2"/>
+  <rect x="27" y="29" width="39" height="29" rx="3" fill="#263545"/>
+  <text x="46.5" y="49" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">aws</text>
+  <text x="78" y="49" font-size="16" font-weight="600">AWS Cloud</text>
+  <text x="1204" y="48" text-anchor="end" class="small">PharmaScope | current application architecture</text>
+
+  <rect x="249" y="77" width="951" height="574" rx="5" fill="#fff" stroke="#586775" stroke-width="2"/>
+  <path d="M249 112 H1200" stroke="#586775" stroke-width="1"/>
+  <path d="M261 88 h24 v16 h-24 z M261 94 l12-8 12 8" fill="none" stroke="#586775" stroke-width="1.5"/>
+  <text x="295" y="101" class="boundary-title">CUSTOMER AWS ACCOUNT</text>
+
+  <rect x="275" y="128" width="516" height="492" rx="7" fill="#f3f6fb" stroke="#8da0b4" stroke-width="1.5"/>
+  <rect x="295" y="143" width="26" height="21" rx="3" fill="#34495e"/>
+  <path d="M301 150 h14 M301 155 h14 M301 160 h14" stroke="#fff" stroke-width="1.6"/>
+  <text x="331" y="159" class="boundary-title">AMAZON ECS CLUSTER | EC2 LAUNCH TYPE</text>
+  <text x="300" y="184" class="tiny">Independent frontend and backend ECS services</text>
+
+  <rect x="301" y="221" width="205" height="193" rx="7" fill="#fff" stroke="#b8c5d2" stroke-width="1.3"/>
+  <rect x="301" y="221" width="205" height="38" rx="7" fill="#6b4bb8"/>
+  <path d="M301 251 h205" stroke="#6b4bb8" stroke-width="16"/>
+  <text x="403.5" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Frontend ECS Service</text>
+  <rect x="373" y="279" width="61" height="48" rx="6" fill="#efe9fb" stroke="#9277cc"/>
+  <path d="M382 291 h42 v25 h-42 z M392 320 h22" fill="none" stroke="#6b4bb8" stroke-width="2"/>
+  <text x="403.5" y="349" text-anchor="middle" class="service-title">React + Vite</text>
+  <text x="403.5" y="371" text-anchor="middle" class="small">Chat interface</text>
+  <text x="403.5" y="392" text-anchor="middle" class="tiny">Login | history | tables | charts</text>
+
+  <rect x="526" y="221" width="239" height="193" rx="7" fill="#fff" stroke="#b8c5d2" stroke-width="1.3"/>
+  <rect x="526" y="221" width="239" height="38" rx="7" fill="#d55b24"/>
+  <path d="M526 251 h239" stroke="#d55b24" stroke-width="16"/>
+  <text x="645.5" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Backend ECS Service</text>
+  <rect x="613" y="279" width="65" height="48" rx="6" fill="#fff0e7" stroke="#e18c61"/>
+  <path d="M626 290 h39 v26 h-39 z M634 296 h23 M634 302 h23 M634 308 h16" fill="none" stroke="#d55b24" stroke-width="2"/>
+  <text x="645.5" y="349" text-anchor="middle" class="service-title">FastAPI + LangGraph</text>
+  <text x="645.5" y="371" text-anchor="middle" class="small">Orchestrator and agents</text>
+  <text x="645.5" y="392" text-anchor="middle" class="tiny">Guardrails | SQL | insight | evaluation</text>
+
+  <rect x="301" y="463" width="464" height="107" rx="7" fill="#fff" stroke="#b8c5d2" stroke-width="1.3"/>
+  <rect x="319" y="482" width="59" height="48" rx="5" fill="#fff4e8" stroke="#e4a247"/>
+  <rect x="327" y="490" width="43" height="7" rx="2" fill="#e58a18"/>
+  <rect x="327" y="502" width="43" height="7" rx="2" fill="#e58a18"/>
+  <rect x="327" y="514" width="43" height="7" rx="2" fill="#e58a18"/>
+  <text x="396" y="496" class="service-title">EC2 container instances</text>
+  <text x="396" y="519" class="small">ECS capacity for both services</text>
+  <text x="396" y="541" class="tiny">Container placement and scaling are managed by ECS.</text>
+
+  <rect x="813" y="128" width="361" height="492" rx="7" fill="#fbfaf6" stroke="#c8b991" stroke-width="1.5"/>
+  <rect x="834" y="143" width="25" height="21" rx="3" fill="#34495e"/>
+  <path d="M839 150 h15 M839 155 h15 M839 160 h15" stroke="#fff" stroke-width="1.6"/>
+  <text x="869" y="159" class="boundary-title">AWS MANAGED SERVICES</text>
+
+  <rect x="839" y="191" width="309" height="112" rx="7" fill="#fff" stroke="#d8caa5" stroke-width="1.2"/>
+  <rect x="855" y="214" width="53" height="53" rx="7" fill="#fff0d9" stroke="#e79a28"/>
+  <circle cx="881.5" cy="237" r="13" fill="none" stroke="#e08a16" stroke-width="2"/>
+  <circle cx="871" cy="229" r="3" fill="#e08a16"/>
+  <circle cx="892" cy="229" r="3" fill="#e08a16"/>
+  <circle cx="871" cy="246" r="3" fill="#e08a16"/>
+  <circle cx="892" cy="246" r="3" fill="#e08a16"/>
+  <path d="M874 232 l5 4 M889 232 l-5 4 M874 244 l5-4 M889 244 l-5-4" stroke="#e08a16" stroke-width="1.5"/>
+  <text x="925" y="222" class="service-title">Amazon Bedrock</text>
+  <text x="925" y="244" class="small">Model inference</text>
+  <text x="925" y="265" class="tiny">SQL_MODEL_ID: SQL generation</text>
+  <text x="925" y="283" class="tiny">MODEL_ID: guardrails, insight, evaluation</text>
+
+  <rect x="839" y="337" width="309" height="112" rx="7" fill="#fff" stroke="#d8caa5" stroke-width="1.2"/>
+  <rect x="855" y="360" width="53" height="53" rx="7" fill="#eef7e7" stroke="#83a94d"/>
+  <ellipse cx="881.5" cy="373" rx="17" ry="6" fill="#83a94d"/>
+  <path d="M864.5 373 v24 c0 8 34 8 34 0 v-24 M864.5 385 c0 8 34 8 34 0 M864.5 397 c0 8 34 8 34 0" fill="#dceccc" stroke="#83a94d" stroke-width="1.6"/>
+  <text x="925" y="369" class="service-title">Amazon RDS</text>
+  <text x="925" y="391" class="small">PostgreSQL | schema pharma</text>
+  <text x="925" y="412" class="tiny">TLS connection | read-only queries</text>
+  <text x="925" y="430" class="tiny">SQL validation and row limits in API</text>
+
+  <rect x="839" y="483" width="309" height="112" rx="7" fill="#fff" stroke="#d8caa5" stroke-width="1.2"/>
+  <rect x="855" y="506" width="53" height="53" rx="7" fill="#fff0d9" stroke="#e79a28"/>
+  <path d="M867 518 h29 v7 h-29 z M867 529 h29 v7 h-29 z M867 540 h29 v7 h-29 z" fill="#fff" stroke="#e08a16" stroke-width="1.7"/>
+  <text x="925" y="515" class="service-title">Amazon DynamoDB</text>
+  <text x="925" y="537" class="small">Conversation history</text>
+  <text x="925" y="558" class="tiny">Partition key: userid</text>
+  <text x="925" y="576" class="tiny">Sort key: conversationid</text>
+
+  <rect x="38" y="312" width="172" height="190" rx="8" fill="#fff" stroke="#9ba8b5" stroke-width="1.4"/>
+  <circle cx="124" cy="354" r="15" fill="#dfe8f0" stroke="#48596b" stroke-width="1.7"/>
+  <path d="M95 407 c3-25 55-25 58 0 M124 369 v18 M106 387 h36" fill="none" stroke="#48596b" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="124" y="434" text-anchor="middle" class="service-title">User / browser</text>
+  <text x="124" y="456" text-anchor="middle" class="small">Web UI and API client</text>
+  <text x="124" y="478" text-anchor="middle" class="tiny">Signed session cookie</text>
+
+  <path d="M210 452 H238 V320 H301" fill="none" stroke="#48596b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="255" y="342" class="tiny">HTTPS web UI</text>
+  <path d="M210 386 H248 V437 H526 V320" fill="none" stroke="#48596b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="266" y="430" class="tiny">HTTPS API + session cookie</text>
+
+  <path d="M765 294 H800 V247 H839" fill="none" stroke="#9452a8" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-model)"/>
+  <text x="784" y="238" class="tiny" fill="#805093">Model calls</text>
+  <path d="M765 314 H790 V393 H839" fill="none" stroke="#48596b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="780" y="383" class="tiny">SQL</text>
+  <path d="M765 334 H801 V539 H839" fill="none" stroke="#48596b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="781" y="530" class="tiny">History read/write</text>
+
+  <path d="M38 626 H80" stroke="#48596b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="91" y="630" class="tiny">Application/API and data access</text>
+  <path d="M322 626 H364" stroke="#9452a8" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-model)"/>
+  <text x="375" y="630" class="tiny">Bedrock model invocation</text>
+  <text x="1172" y="630" text-anchor="end" class="tiny">Service endpoints and network controls are not shown.</text>
+</svg>
