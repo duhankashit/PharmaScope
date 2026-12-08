@@ -6,6 +6,7 @@ from langgraph.graph import END, START, StateGraph
 from app.agents.evaluation import EvaluationAgent
 from app.agents.insight import InsightAgent
 from app.agents.text_to_sql import TextToSQLAgent
+from app.services.chart_data import build_chart_data
 from app.services.database import DatabaseService
 from app.services.guardrails import GuardrailsService, OUT_OF_SCOPE_MESSAGE
 
@@ -127,20 +128,22 @@ class OrchestratorAgent:
     def _result_response(
         state: QueryState,
     ) -> dict[str, dict[str, Any]]:
-        return {
-            "response": {
-                "question": state["question"],
-                "blocked": False,
-                **state["result"],
-                "insight": state["insight"],
-                "evaluation": state.get("evaluation"),
-                **(
-                    {"evaluation_error": state["evaluation_error"]}
-                    if "evaluation_error" in state
-                    else {}
-                ),
-            }
+        response = {
+            "question": state["question"],
+            "blocked": False,
+            **state["result"],
+            "insight": state["insight"],
+            "evaluation": state.get("evaluation"),
+            **(
+                {"evaluation_error": state["evaluation_error"]}
+                if "evaluation_error" in state
+                else {}
+            ),
         }
+        chart_data = build_chart_data(state["result"])
+        if chart_data is not None:
+            response["chart_data"] = chart_data
+        return {"response": response}
 
     def answer(self, question: str) -> dict[str, Any]:
         state = self.graph.invoke({"question": question})

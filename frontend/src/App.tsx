@@ -36,6 +36,7 @@ type QueryResponse = {
   rows?: Record<string, unknown>[]
   row_count?: number
   sql?: string
+  chart_data?: ChartData
   insight?: string
   evaluation?: EvaluationScores | null
   evaluation_error?: string
@@ -47,6 +48,17 @@ type EvaluationScores = {
   sql_satisfaction: number
   answer_satisfaction: number
 }
+
+type ChartData = {
+  category_column: string
+  value_column: string
+  labels: string[]
+  values: number[]
+  total_categories: number
+  truncated: boolean
+}
+
+type ChartType = 'bar' | 'pie'
 
 type BackendStatus = 'checking' | 'online' | 'offline'
 
@@ -64,6 +76,7 @@ type ConversationEntry = {
     columns?: string[]
     rows?: Record<string, unknown>[]
     row_count?: number
+    chart_data?: ChartData
     blocked?: boolean
     message?: string
   }
@@ -199,6 +212,136 @@ function EvaluationScoresPanel({
         />
       </div>
     </div>
+  )
+}
+
+const chartColors = [
+  '#13866a',
+  '#4a90a4',
+  '#7b78b8',
+  '#d38a4a',
+  '#c35b69',
+  '#67945b',
+  '#6479bd',
+  '#a06b9c',
+  '#b69b4a',
+  '#4a9b91',
+  '#8a6b55',
+  '#707070',
+]
+
+function ResultChart({ data }: { data: ChartData }) {
+  const [enabled, setEnabled] = useState(false)
+  const [chartType, setChartType] = useState<ChartType>('bar')
+  const maximum = Math.max(...data.values)
+  const total = data.values.reduce((sum, value) => sum + value, 0)
+  const pieStops = data.values.map((value, index) => {
+    const startAngle = data.values
+      .slice(0, index)
+      .reduce((angle, previousValue) => angle + (previousValue / total) * 360, 0)
+    const endAngle = startAngle + (value / total) * 360
+    return `${chartColors[index % chartColors.length]} ${startAngle}deg ${endAngle}deg`
+  })
+
+  return (
+    <section className="response-chart">
+      <div className="response-chart-heading">
+        <div>
+          <strong>Chart</strong>
+          <span>
+            {formatColumn(data.value_column)} by{' '}
+            {formatColumn(data.category_column)}
+          </span>
+        </div>
+        <label className="chart-toggle">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(event) => setEnabled(event.target.checked)}
+          />
+          <span>Show chart</span>
+        </label>
+      </div>
+
+      {enabled && (
+        <div className="response-chart-content">
+          <div className="chart-type-selector" role="group" aria-label="Chart type">
+            <button
+              type="button"
+              aria-pressed={chartType === 'bar'}
+              onClick={() => setChartType('bar')}
+            >
+              Bar
+            </button>
+            <button
+              type="button"
+              aria-pressed={chartType === 'pie'}
+              onClick={() => setChartType('pie')}
+            >
+              Pie
+            </button>
+          </div>
+          {data.truncated && (
+            <p className="chart-truncated">
+              Showing the top {data.labels.length} of {data.total_categories}{' '}
+              categories.
+            </p>
+          )}
+          {chartType === 'bar' ? (
+            <div
+              className="bar-chart"
+              role="img"
+              aria-label={`${formatColumn(data.value_column)} by ${formatColumn(data.category_column)}`}
+            >
+              {data.labels.map((label, index) => (
+                <div className="bar-chart-row" key={`${label}-${index}`}>
+                  <span className="bar-chart-label" title={label}>
+                    {label}
+                  </span>
+                  <span className="bar-chart-track">
+                    <span
+                      className="bar-chart-fill"
+                      style={{
+                        width: `${maximum > 0 ? (data.values[index] / maximum) * 100 : 0}%`,
+                      }}
+                    />
+                  </span>
+                  <strong>{formatCell(data.values[index])}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="pie-chart-layout">
+              <div
+                className="pie-chart"
+                role="img"
+                aria-label={`${formatColumn(data.value_column)} by ${formatColumn(data.category_column)}`}
+                style={{
+                  backgroundImage: `conic-gradient(${pieStops.join(', ')})`,
+                }}
+              />
+              <ul className="pie-chart-legend">
+                {data.labels.map((label, index) => (
+                  <li key={`${label}-${index}`}>
+                    <span
+                      className="pie-chart-swatch"
+                      style={{
+                        backgroundColor:
+                          chartColors[index % chartColors.length],
+                      }}
+                    />
+                    <span className="pie-chart-label" title={label}>
+                      {label}
+                    </span>
+                    <strong>{formatCell(data.values[index])}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -703,7 +846,10 @@ function App() {
             {conversationEntries.length > 0 && (
               <section className="conversation-thread" aria-label="Conversation">
               {conversationEntries.map((entry, index) => (
-                <article className="thread-turn" key={`${entry.date}-${entry.time}-${index}`}>
+                <article
+                  className="thread-turn"
+                  key={`${activeConversationId ?? 'new'}-${entry.date}-${entry.time}-${index}`}
+                >
                   <div className="thread-user">
                     <span className="thread-user-avatar">
                       <UserRound size={14} />
@@ -731,6 +877,9 @@ function App() {
                             'Evaluation is unavailable for this saved answer.'}
                         </p>
                       ) : null}
+                      {entry.table_response.chart_data && (
+                        <ResultChart data={entry.table_response.chart_data} />
+                      )}
                       {!entry.table_response.blocked && (
                         <details className="thread-details">
                           <summary>

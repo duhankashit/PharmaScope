@@ -1,5 +1,7 @@
 # Healthcare SQL Chatbot API
 
+![PharmaScope chat sample with a pie chart, satisfaction scores, and SQL](./docs/images/sample-chat-response.png)
+
 FastAPI backend for turning a question about the `pharma` PostgreSQL schema into
 a read-only query and returning the result as columns and rows. The orchestrator
 calls the text-to-SQL agent, validates and caps its query, then asks PostgreSQL
@@ -79,13 +81,13 @@ Submit a `POST /query` request such as:
 
 ## Sample conversation
 
-![PharmaScope sample conversation showing the answer, satisfaction scores, results table, and SQL](./docs/images/sample-chat-response.png)
-
 **Question:** Show drug counts by therapeutic area
 
 **Answer:** There are 5 therapeutic areas with their respective drug counts as
 follows: Neurology has 27 drugs, Cardiology has 25 drugs, Immunology has 23
 drugs, Oncology has 22 drugs, and Diabetes has 13 drugs.
+
+**Chart:** Pie chart, enabled by the user
 
 | Therapeutic area | Drug count |
 | --- | ---: |
@@ -96,7 +98,7 @@ drugs, Oncology has 22 drugs, and Diabetes has 13 drugs.
 | Diabetes | 13 |
 
 **SQL satisfaction:** 90/100  
-**Answer satisfaction:** 90/100
+**Answer satisfaction:** 80/100
 
 ```sql
 SELECT therapeutic_area, COUNT(*) AS drug_count
@@ -113,6 +115,11 @@ The response includes the generated SQL, column names, row objects, row count,
 a human-readable `insight`, and an `evaluation` object with SQL and answer
 satisfaction scores from 0 to 100. If evaluation is unavailable, the answer
 still returns with an `evaluation_error` notice.
+When the rows contain distinct category labels and non-negative numeric values,
+the response also includes `chart_data` with category/value columns, labels,
+values, and truncation metadata. The frontend displays an off-by-default chart
+toggle with pie and bar options for each answer; chart data is saved with the
+conversation.
 Queries are restricted to one `SELECT` over the five `pharma` tables,
 run in a read-only transaction, limited to 100 rows by default, and stopped
 after 10 seconds. Set `MAX_QUERY_ROWS` to adjust the row cap.
