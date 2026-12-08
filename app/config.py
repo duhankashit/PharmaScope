@@ -17,6 +17,7 @@ class Settings:
     db_user: str
     db_password: str
     max_rows: int = 100
+    sql_model_id: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -61,6 +62,8 @@ class Settings:
         if max_rows < 1:
             raise ValueError("MAX_QUERY_ROWS must be at least 1")
 
+        sql_model_id = (os.getenv("SQL_MODEL_ID") or "").strip()
+
         return cls(
             aws_region=required["AWS_DEFAULT_REGION"],
             model_id=required["MODEL_ID"],
@@ -69,5 +72,6 @@ class Settings:
             db_name=required["DB_NAME"],
             db_user=required["DB_USER"],
             db_password=required["DB_PASSWORD"],
+            sql_model_id=sql_model_id or required["MODEL_ID"],
             max_rows=max_rows,
         )

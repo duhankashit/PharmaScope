@@ -61,7 +61,14 @@ class GuardrailsTests(unittest.TestCase):
         text_to_sql = Mock()
         database = Mock()
         insight = Mock()
-        orchestrator = OrchestratorAgent(guardrails, text_to_sql, database, insight)
+        evaluation = Mock()
+        orchestrator = OrchestratorAgent(
+            guardrails,
+            text_to_sql,
+            database,
+            insight,
+            evaluation,
+        )
 
         response = orchestrator.answer("What is the weather tomorrow?")
 
@@ -70,6 +77,7 @@ class GuardrailsTests(unittest.TestCase):
         text_to_sql.generate_sql.assert_not_called()
         database.run_read_query.assert_not_called()
         insight.summarize.assert_not_called()
+        evaluation.evaluate.assert_not_called()
 
     def test_in_scope_request_continues_to_sql_and_database(self) -> None:
         guardrails = Mock()
@@ -85,13 +93,28 @@ class GuardrailsTests(unittest.TestCase):
         }
         insight = Mock()
         insight.summarize.return_value = "One drug was returned."
-        orchestrator = OrchestratorAgent(guardrails, text_to_sql, database, insight)
+        evaluation = Mock()
+        evaluation.evaluate.return_value = {
+            "sql_satisfaction": 92,
+            "answer_satisfaction": 87,
+        }
+        orchestrator = OrchestratorAgent(
+            guardrails,
+            text_to_sql,
+            database,
+            insight,
+            evaluation,
+        )
 
         response = orchestrator.answer("List drug names")
 
         self.assertFalse(response["blocked"])
         self.assertEqual(response["row_count"], 1)
         self.assertEqual(response["insight"], "One drug was returned.")
+        self.assertEqual(
+            response["evaluation"],
+            {"sql_satisfaction": 92, "answer_satisfaction": 87},
+        )
         text_to_sql.generate_sql.assert_called_once_with("List drug names")
         database.run_read_query.assert_called_once_with(
             "SELECT drug_name FROM pharma.drugs"
@@ -100,6 +123,42 @@ class GuardrailsTests(unittest.TestCase):
             "List drug names",
             database.run_read_query.return_value,
         )
+        evaluation.evaluate.assert_called_once_with(
+            question="List drug names",
+            sql="SELECT drug_name FROM pharma.drugs LIMIT 100",
+            result=database.run_read_query.return_value,
+            answer="One drug was returned.",
+        )
+
+    def test_evaluation_failure_keeps_answer_and_exposes_notice(self) -> None:
+        guardrails = Mock()
+        guardrails.is_in_scope.return_value = True
+        text_to_sql = Mock()
+        text_to_sql.generate_sql.return_value = "SELECT drug_name FROM pharma.drugs"
+        database = Mock()
+        database.run_read_query.return_value = {
+            "columns": ["drug_name"],
+            "rows": [],
+            "row_count": 0,
+            "sql": "SELECT drug_name FROM pharma.drugs LIMIT 100",
+        }
+        insight = Mock()
+        insight.summarize.return_value = "No drugs matched."
+        evaluation = Mock()
+        evaluation.evaluate.side_effect = RuntimeError("evaluation unavailable")
+        orchestrator = OrchestratorAgent(
+            guardrails,
+            text_to_sql,
+            database,
+            insight,
+            evaluation,
+        )
+
+        with self.assertLogs("app.agents.orchestrator", level="ERROR"):
+            response = orchestrator.answer("List active drugs")
+
+        self.assertEqual(response["insight"], "No drugs matched.")
+        self.assertIn("evaluation unavailable", response["evaluation_error"].lower())
 
 
 if __name__ == "__main__":

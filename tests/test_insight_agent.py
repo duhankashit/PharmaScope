@@ -47,6 +47,7 @@ class InsightAgentTests(unittest.TestCase):
         sent_context = json.loads(
             client.request["messages"][0]["content"][0]["text"]
         )
+        self.assertEqual(client.request["modelId"], "test-model")
         self.assertEqual(insight, "The results show one active drug.")
         self.assertEqual(sent_context["question"], "Which drugs are active?")
         self.assertEqual(

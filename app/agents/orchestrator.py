@@ -1,11 +1,15 @@
+import logging
 from typing import Any, NotRequired, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app.agents.evaluation import EvaluationAgent
 from app.agents.insight import InsightAgent
 from app.agents.text_to_sql import TextToSQLAgent
 from app.services.database import DatabaseService
 from app.services.guardrails import GuardrailsService, OUT_OF_SCOPE_MESSAGE
+
+logger = logging.getLogger(__name__)
 
 
 class QueryState(TypedDict):
@@ -14,6 +18,8 @@ class QueryState(TypedDict):
     sql: NotRequired[str]
     result: NotRequired[dict[str, Any]]
     insight: NotRequired[str]
+    evaluation: NotRequired[dict[str, int]]
+    evaluation_error: NotRequired[str]
     response: NotRequired[dict[str, Any]]
 
 
@@ -24,11 +30,13 @@ class OrchestratorAgent:
         text_to_sql_agent: TextToSQLAgent,
         database_service: DatabaseService,
         insight_agent: InsightAgent,
+        evaluation_agent: EvaluationAgent,
     ) -> None:
         self.guardrails_service = guardrails_service
         self.text_to_sql_agent = text_to_sql_agent
         self.database_service = database_service
         self.insight_agent = insight_agent
+        self.evaluation_agent = evaluation_agent
         self.graph = self._build_graph()
 
     def _build_graph(self):
@@ -38,6 +46,7 @@ class OrchestratorAgent:
         workflow.add_node("text_to_sql", self._generate_sql)
         workflow.add_node("execute_query", self._execute_query)
         workflow.add_node("generate_insight", self._generate_insight)
+        workflow.add_node("evaluate_response", self._evaluate_response)
         workflow.add_node("result_response", self._result_response)
 
         workflow.add_edge(START, "guardrails")
@@ -52,7 +61,8 @@ class OrchestratorAgent:
         workflow.add_edge("blocked_response", END)
         workflow.add_edge("text_to_sql", "execute_query")
         workflow.add_edge("execute_query", "generate_insight")
-        workflow.add_edge("generate_insight", "result_response")
+        workflow.add_edge("generate_insight", "evaluate_response")
+        workflow.add_edge("evaluate_response", "result_response")
         workflow.add_edge("result_response", END)
         return workflow.compile()
 
@@ -93,6 +103,26 @@ class OrchestratorAgent:
             )
         }
 
+    def _evaluate_response(self, state: QueryState) -> dict[str, Any]:
+        try:
+            return {
+                "evaluation": self.evaluation_agent.evaluate(
+                    question=state["question"],
+                    sql=state["result"].get("sql", state["sql"]),
+                    result=state["result"],
+                    answer=state["insight"],
+                )
+            }
+        except RuntimeError:
+            logger.exception(
+                "Response evaluation failed; returning the answer without scores"
+            )
+            return {
+                "evaluation_error": (
+                    "Evaluation unavailable. The answer was still generated."
+                )
+            }
+
     @staticmethod
     def _result_response(
         state: QueryState,
@@ -103,6 +133,12 @@ class OrchestratorAgent:
                 "blocked": False,
                 **state["result"],
                 "insight": state["insight"],
+                "evaluation": state.get("evaluation"),
+                **(
+                    {"evaluation_error": state["evaluation_error"]}
+                    if "evaluation_error" in state
+                    else {}
+                ),
             }
         }
 
